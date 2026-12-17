@@ -247,25 +247,32 @@ blog-near { background: var(--mist); }
   // 코드와 수식 안의 < > 기호가 태그로 읽히지 않게 합니다
   const guard = body => body.replace(/^[ \t]*```[\s\S]*?^[ \t]*```|`[^`\n]+`|\$\$[\s\S]+?\$\$|\$(?![\s$])[^$\n]*[^\s$]\$(?!\d)/gm, c => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
   const dom = html => new DOMParser().parseFromString('<body>' + html, 'text/html').body;
-  const entry = (id, h, raw) => {
-    const html = h.free ? raw : render(raw);
-    const first = [...dom(html).querySelectorAll('p')].find(p => p.textContent.trim());
+  const entry = (id, h, raw, dir = '') => {
+    // 사진과 영상은 글 파일과 같은 폴더에서 찾습니다
+    const near = u => dir && u && !/^([a-z][a-z\d+.-]*:|\/|#)/i.test(u) ? dir + u : u;
+    let html = h.free ? raw : render(raw);
+    const box = dom(html);
+    if (dir) {
+      for (const at of ['src', 'poster']) for (const el of box.querySelectorAll(`[${at}]`)) el.setAttribute(at, near(el.getAttribute(at)));
+      html = box.innerHTML;
+    }
+    const first = [...box.querySelectorAll('p')].find(p => p.textContent.trim());
     const d = (h.date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
     return { id, title: h.title, date: d ? `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}` : '', free: !!h.free,
-             excerpt: h.desc || (first ? first.textContent : ''), tag: (h.tag || '').trim(), thumb: (h.thumb || '').trim(), html };
+             excerpt: h.desc || (first ? first.textContent : ''), tag: (h.tag || '').trim(), thumb: near((h.thumb || '').trim()), html };
   };
   const toId = s => s.normalize('NFC').trim().replace(/[\s%#?&"'<>\/]+/g, '-');
 
   // 글 파일(.txt): 맨 위에 "제목: ..." 같은 줄들, 그 아래에 마크다운
   const HEADER = { 제목: 'title', 날짜: 'date', 카테고리: 'tag', 썸네일: 'thumb', 소개: 'desc', 형식: 'form' };
-  function fromText(text, id) {
+  function fromText(text, id, dir) {
     const L = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').split('\n'), h = {};
     let i = 0, m;
     while (i < L.length && (m = L[i].match(/^\s*(제목|날짜|카테고리|썸네일|소개|형식)\s*[:：]\s*(.*?)\s*$/))) { h[HEADER[m[1]]] = m[2]; i++; }
     if (!h.title) return null;
     h.free = /^html$/i.test(h.form || '');
     const body = L.slice(i).join('\n').trim();
-    return entry(id, h, dom(h.free ? body : guard(body)).innerHTML);
+    return entry(id, h, dom(h.free ? body : guard(body)).innerHTML, dir);
   }
   // 끝: 글 읽기
 
@@ -539,7 +546,7 @@ blog-near { background: var(--mist); }
   try { want = decodeURIComponent(want); } catch (_) {}
   // 최근 글과 지금 열 글을 먼저 보여 주고, 나머지는 이어서 불러옵니다
   const order = [...files.values()].sort((a, b) => (b.id === want) - (a.id === want) || b.id.localeCompare(a.id));
-  const read = async some => Promise.all(some.map(async f => fromText(await get(f.path), f.id)));
+  const read = async some => Promise.all(some.map(async f => fromText(await get(f.path), f.id, f.path.slice(0, f.path.lastIndexOf('/') + 1))));
   const old = paths.includes('posts.html') ? fromOld(await get('posts.html')) : [];
   const rest = order.slice(9), first = await read(order.slice(0, 9));
   loading = rest.length > 0;
