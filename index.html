@@ -252,6 +252,7 @@ blog-near { background: var(--mist); }
     const near = u => dir && u && !/^([a-z][a-z\d+.-]*:|\/|#)/i.test(u) ? dir + u : u;
     let html = h.free ? raw : render(raw);
     const box = dom(html);
+    const tags = [...new Set((h.tag || '').split(/[,，]/).map(t => t.trim()).filter(Boolean))];  // 쉼표로 나누면 여러 카테고리에 들어갑니다
     if (dir) {
       for (const at of ['src', 'poster']) for (const el of box.querySelectorAll(`[${at}]`)) el.setAttribute(at, near(el.getAttribute(at)));
       html = box.innerHTML;
@@ -259,7 +260,7 @@ blog-near { background: var(--mist); }
     const first = [...box.querySelectorAll('p')].find(p => p.textContent.trim());
     const d = (h.date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
     return { id, title: h.title, date: d ? `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}` : '', free: !!h.free,
-             excerpt: h.desc || (first ? first.textContent : ''), tag: (h.tag || '').trim(), thumb: near((h.thumb || '').trim()), html };
+             excerpt: h.desc || (first ? first.textContent : ''), tags, tag: tags[0] || '', thumb: near((h.thumb || '').trim()), html };
   };
   const toId = s => s.normalize('NFC').trim().replace(/[\s%#?&"'<>\/]+/g, '-');
 
@@ -294,7 +295,7 @@ blog-near { background: var(--mist); }
   function add(list) {
     posts = posts.concat(list.filter(Boolean)).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     // 카테고리는 먼저 만든 순서대로 보여서, 새로 생겨도 자리와 색이 바뀌지 않습니다
-    const found = [...posts].reverse().map(p => p.tag).filter(Boolean);
+    const found = [...posts].reverse().flatMap(p => p.tags);
     cats = [...new Set(loading ? [...known, ...found] : found)];
   }
 
@@ -339,7 +340,7 @@ blog-near { background: var(--mist); }
     const m = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     return m ? `<time datetime="${esc(d)}">${m[1]}년 ${+m[2]}월 ${+m[3]}일</time>` : `<time>${esc(d)}</time>`;
   };
-  const meta = p => `<div class="meta">${p.tag ? `<b>${esc(p.tag)}</b>` : ''}${day(p.date)}</div>`;
+  const meta = p => `<div class="meta">${p.tags.map(t => `<b>${esc(t)}</b>`).join('')}${day(p.date)}</div>`;
   const link = p => '#' + encodeURIComponent(p.id);
   const catLink = c => '#c/' + encodeURIComponent(c);
   const LATEST = 6;  // 메인 화면에 보여줄 최신 글 개수
@@ -367,7 +368,7 @@ blog-near { background: var(--mist); }
   }
 
   function nearBy(p) {
-    const list = from === catLink(p.tag) ? posts.filter(x => x.tag === p.tag) : posts;
+    const cat = p.tags.find(t => from === catLink(t)), list = cat ? posts.filter(x => x.tags.includes(cat)) : posts;
     const i = list.indexOf(p);
     const side = (name, items) => items.length ? `<section><h3>${name}</h3>` + items.map(x =>
       `<a href="${link(x)}">${thumb(x)}<div><h4>${esc(x.title)}</h4><p>${esc(x.excerpt)}</p>${meta(x)}</div></a>`).join('') + '</section>' : '';
@@ -484,7 +485,7 @@ blog-near { background: var(--mist); }
     if (post) showPost(post);
     else {
       from = cat ? catLink(cat) : id === 'all' ? '#all' : '#home';
-      if (cat) showGroup(cat, posts.filter(p => p.tag === cat));
+      if (cat) showGroup(cat, posts.filter(p => p.tags.includes(cat)));
       else if (id === 'all') showGroup('전체 글', posts);
       else if (waiting) { from = null; view.innerHTML = '<p>글을 불러오는 중이에요.</p>'; }
       else showHome();
