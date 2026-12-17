@@ -150,7 +150,6 @@ blog-near { background: var(--mist); }
     <div class="column" id="view" tabindex="-1" style="outline:none"></div>
 
 
-    <!-- 글은 posts.html 파일에 있어요 -->
   </main>
 </div>
 
@@ -165,14 +164,6 @@ blog-near { background: var(--mist); }
   const style = document.querySelector('style');
   const base = document.createElement('style');  // 자유 글에서는 블로그 디자인을 끄고 이것만 남깁니다
   base.textContent = ':where(body) { margin: 0; font: 17px/1.8 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; } :where(img, video, iframe) { max-width: 100%; }';
-
-  let source = '', missing = true;
-  if (location.protocol.startsWith('http')) {
-    try {
-      const r = await fetch('posts.html', { cache: 'no-cache' });
-      if (r.ok) { source = await r.text(); missing = false; }
-    } catch (_) {}
-  }
 
   // 마크다운을 화면용으로 바꿉니다
   const YT = /(?:youtube\.com\/(?:watch\?(?:[^\s)]*[;&])?v=|(shorts)\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/;
@@ -253,27 +244,52 @@ blog-near { background: var(--mist); }
     flush();
     return html;
   };
-  // 코드 안의 < > 기호가 태그로 읽히지 않게 합니다 (data-free 글은 그대로 둡니다)
-  const guard = text => text.replace(/(<article\b[^>]*>)([\s\S]*?)(<\/article>)/g, (all, open, body, end) => /\sdata-free\b/.test(open) ? all
-    : open + body.replace(/^[ \t]*```[\s\S]*?^[ \t]*```|`[^`\n]+`|\$\$[\s\S]+?\$\$|\$(?![\s$])[^$\n]*[^\s$]\$(?!\d)/gm, c => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')) + end);
-  const parse = text => {
+  // 코드와 수식 안의 < > 기호가 태그로 읽히지 않게 합니다
+  const guard = body => body.replace(/^[ \t]*```[\s\S]*?^[ \t]*```|`[^`\n]+`|\$\$[\s\S]+?\$\$|\$(?![\s$])[^$\n]*[^\s$]\$(?!\d)/gm, c => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  const dom = html => new DOMParser().parseFromString('<body>' + html, 'text/html').body;
+  const entry = (id, h, raw) => {
+    const html = h.free ? raw : render(raw);
+    const first = [...dom(html).querySelectorAll('p')].find(p => p.textContent.trim());
+    const d = (h.date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    return { id, title: h.title, date: d ? `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}` : '', free: !!h.free,
+             excerpt: h.desc || (first ? first.textContent : ''), tag: (h.tag || '').trim(), thumb: (h.thumb || '').trim(), html };
+  };
+  const toId = s => s.normalize('NFC').trim().replace(/[\s%#?&"'<>\/]+/g, '-');
+
+  // 글 파일(.txt): 맨 위에 "제목: ..." 같은 줄들, 그 아래에 마크다운
+  const HEADER = { 제목: 'title', 날짜: 'date', 카테고리: 'tag', 썸네일: 'thumb', 소개: 'desc', 형식: 'form' };
+  function fromText(text, id) {
+    const L = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').split('\n'), h = {};
+    let i = 0, m;
+    while (i < L.length && (m = L[i].match(/^\s*(제목|날짜|카테고리|썸네일|소개|형식)\s*[:：]\s*(.*?)\s*$/))) { h[HEADER[m[1]]] = m[2]; i++; }
+    if (!h.title) return null;
+    h.free = /^html$/i.test(h.form || '');
+    const body = L.slice(i).join('\n').trim();
+    return entry(id, h, dom(h.free ? body : guard(body)).innerHTML);
+  }
+  // 끝: 글 읽기
+
+  // 예전 방식(posts.html)으로 쓴 글도 그대로 읽습니다
+  function fromOld(text) {
+    const safe = text.replace(/(<article\b[^>]*>)([\s\S]*?)(<\/article>)/g, (all, open, body, end) => /\sdata-free\b/.test(open) ? all : open + guard(body) + end);
     const used = {};
-    return [...new DOMParser().parseFromString(guard(text), 'text/html').querySelectorAll('article')].filter(a => !a.parentElement.closest('article')).map(a => {
-      const title = a.dataset.title || '제목 없는 글';
-      const date = a.dataset.date || '';
-      let id = (date + '-' + title).trim().replace(/[\s%#?&"'<>]+/g, '-');
+    return [...dom(safe).querySelectorAll('article')].filter(a => !a.parentElement.closest('article')).map(a => {
+      const d = a.dataset, title = d.title || '제목 없는 글';
+      let id = toId((d.date || '') + '-' + title);
       used[id] = (used[id] || 0) + 1;
       if (used[id] > 1) id += '-' + used[id];
-      const free = a.hasAttribute('data-free');
-      const html = free ? a.innerHTML : render(a.innerHTML), box = document.createElement('template');
-      box.innerHTML = html;
-      const first = [...box.content.querySelectorAll('p')].find(p => p.textContent.trim());
-      return { id, title, date, free, excerpt: a.dataset.desc ? a.dataset.desc : first ? first.textContent : '', tag: (a.dataset.tag || '').trim(), thumb: (a.dataset.thumb || '').trim(), html };
-    }).sort((a, b) => b.date.localeCompare(a.date));
-  };
-  const posts = parse(source);
-  // 카테고리는 먼저 만든 순서대로 보여서, 새로 생겨도 자리와 색이 바뀌지 않습니다
-  const cats = [...new Set([...posts].reverse().map(p => p.tag).filter(Boolean))];
+      return entry(id, { title, date: d.date, tag: d.tag, thumb: d.thumb, desc: d.desc, free: a.hasAttribute('data-free') }, a.innerHTML);
+    });
+  }
+
+  let posts = [], cats = [], loading = true, missing = false, known = [];
+  try { known = JSON.parse(localStorage.getItem('cats')) || []; } catch (_) {}
+  function add(list) {
+    posts = posts.concat(list.filter(Boolean)).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    // 카테고리는 먼저 만든 순서대로 보여서, 새로 생겨도 자리와 색이 바뀌지 않습니다
+    const found = [...posts].reverse().map(p => p.tag).filter(Boolean);
+    cats = [...new Set(loading ? [...known, ...found] : found)];
+  }
 
   // 썸네일이 없는 글에 폭포 그림을 그립니다
   const tones = ['#0b3d4a', '#8a2452', '#3d5527', '#2d3f7a', '#6b3f22', '#4d2f66'];
@@ -330,11 +346,11 @@ blog-near { background: var(--mist); }
   function showHome() {
     document.title = siteTitle;
     view.innerHTML =
-      (missing && location.protocol.startsWith('http') ? '<p class="notice">posts.html을 찾지 못했어요. 저장소에 posts.html도 올려 주세요.</p>' : '') +
+      (missing && location.protocol.startsWith('http') ? '<p class="notice">list.json을 찾지 못했어요. 저장소에 list.json도 올려 주세요.</p>' : '') +
       (cats.length ? '<h2 class="sec">카테고리</h2><ul class="cats">' + cats.map(c =>
         `<li><a href="${catLink(c)}">${esc(c)}</a></li>`).join('') + '</ul>' : '') +
       '<h2 class="sec">최신 글</h2>' +
-      (posts.length ? grid(posts.slice(0, LATEST)) : '<p>아직 글이 없어요.</p>') +
+      (posts.length ? grid(posts.slice(0, LATEST)) : `<p>${loading ? '글을 불러오는 중이에요.' : '아직 글이 없어요.'}</p>`) +
       (posts.length > LATEST ? '<p class="more"><a href="#all">전체 글 보기</a></p>' : '');
   }
 
@@ -343,14 +359,20 @@ blog-near { background: var(--mist); }
     view.innerHTML = `<header class="cat-head">${back('#home')}<h2>${esc(name)}</h2></header>` + grid(list);
   }
 
-  function showPost(p) {
-    // 카테고리에서 들어왔으면 그 카테고리 안에서, 아니면 전체에서 이전 글과 다음 글을 찾습니다
-    if (from === null) from = p.tag ? catLink(p.tag) : '#home';
+  function nearBy(p) {
     const list = from === catLink(p.tag) ? posts.filter(x => x.tag === p.tag) : posts;
     const i = list.indexOf(p);
     const side = (name, items) => items.length ? `<section><h3>${name}</h3>` + items.map(x =>
       `<a href="${link(x)}">${thumb(x)}<div><h4>${esc(x.title)}</h4><p>${esc(x.excerpt)}</p>${meta(x)}</div></a>`).join('') + '</section>' : '';
-    const near = side('이전 글', list.slice(i + 1, i + 3)) + side('다음 글', list.slice(Math.max(0, i - 2), i).reverse());
+    const html = side('이전 글', list.slice(i + 1, i + 3)) + side('다음 글', list.slice(Math.max(0, i - 2), i).reverse());
+    return html ? chrome('blog-near', `<nav class="near${p.free ? '' : ' fit'}" aria-label="이전 글과 다음 글">${html}</nav>`, 'position: relative !important;') : '';
+  }
+  let shown = null;
+
+  function showPost(p) {
+    shown = p;
+    // 카테고리에서 들어왔으면 그 카테고리 안에서, 아니면 전체에서 이전 글과 다음 글을 찾습니다
+    if (from === null) from = p.tag ? catLink(p.tag) : '#home';
     document.title = p.title + ' | ' + siteTitle;
     page.remove();
     screen = document.createElement('blog-post');
@@ -365,7 +387,7 @@ blog-near { background: var(--mist); }
       body.innerHTML = `<article><header class="post-head"><h2>${esc(p.title)}</h2>${meta(p)}</header><div class="post-body">${p.html}</div></article>`;
     }
     screen.append(chrome('blog-bar', `<div class="bar">${back(from)}</div>`, 'position: sticky !important; top: 0 !important;'), body);
-    if (near) screen.append(chrome('blog-near', `<nav class="near${p.free ? '' : ' fit'}" aria-label="이전 글과 다음 글">${near}</nav>`, 'position: relative !important;'));
+    screen.append(nearBy(p));
     document.body.append(screen);
     if (p.free) runScripts(body);
     else showMath(body);
@@ -444,21 +466,23 @@ blog-near { background: var(--mist); }
   }
 
   let here = location.hash;  // 지금 보는 화면
-  function route(e) {
+  function route(e, stay) {
     let id = here.slice(1);
     try { id = decodeURIComponent(id); } catch (_) {}
     const post = posts.find(p => p.id === id);
     const cat = id.startsWith('c/') && cats.includes(id.slice(2)) ? id.slice(2) : '';
     const now = post ? 2 : cat || id === 'all' ? 1 : 0;
     closePost();
+    const waiting = loading && !post && !cat && id && !/^(home|all)$/.test(id);
     if (post) showPost(post);
     else {
       from = cat ? catLink(cat) : id === 'all' ? '#all' : '#home';
       if (cat) showGroup(cat, posts.filter(p => p.tag === cat));
       else if (id === 'all') showGroup('전체 글', posts);
+      else if (waiting) { from = null; view.innerHTML = '<p>글을 불러오는 중이에요.</p>'; }
       else showHome();
     }
-    scrollTo(0, now < depth ? scrolls[from] || 0 : 0);
+    if (!stay) scrollTo(0, now < depth ? scrolls[from] || 0 : 0);
     depth = now;
     const top = screen || view;
     top.tabIndex = -1; top.style.outline = 'none';
@@ -485,9 +509,50 @@ blog-near { background: var(--mist); }
   addEventListener('popstate', moved);
   addEventListener('hashchange', moved);
   try { history.scrollRestoration = 'manual'; } catch (_) {}
-  route();
-})();
+  // 새로 불러온 글을 지금 화면에 반영합니다
+  function refresh() {
+    if (!screen) return route(null, true);
+    screen.querySelector(':scope > blog-near')?.remove();
+    screen.append(nearBy(shown));
+  }
 
+  route();
+  let listing = null;
+  if (location.protocol.startsWith('http')) {
+    try { const r = await fetch('list.json', { cache: 'no-cache' }); if (r.ok) listing = JSON.parse(await r.text()); } catch (_) {}
+  }
+  missing = !listing;
+  const get = async path => {
+    try {
+      const r = await fetch(path.split('/').map(encodeURIComponent).join('/') + '?v=' + (listing?.built || Date.now()));
+      return r.ok ? await r.text() : '';
+    } catch (_) { return ''; }
+  };
+  const paths = (listing?.files || ['posts.html']).filter(Boolean).map(f => f.replace(/^\//, ''));
+  // 같은 글을 여러 번 내려받아 "글 (1).txt"가 생겨도 가장 나중 것 하나만 씁니다
+  const files = new Map();
+  for (const path of paths.filter(f => f.endsWith('.txt'))) {
+    const name = path.split('/').pop().slice(0, -4), id = toId(name.replace(/\s*\(\d+\)$/, '')), n = +(name.match(/\((\d+)\)$/)?.[1] || 0);
+    if (!files.has(id) || files.get(id).n < n) files.set(id, { id, path, n });
+  }
+  let want = here.slice(1);
+  try { want = decodeURIComponent(want); } catch (_) {}
+  // 최근 글과 지금 열 글을 먼저 보여 주고, 나머지는 이어서 불러옵니다
+  const order = [...files.values()].sort((a, b) => (b.id === want) - (a.id === want) || b.id.localeCompare(a.id));
+  const read = async some => Promise.all(some.map(async f => fromText(await get(f.path), f.id)));
+  const old = paths.includes('posts.html') ? fromOld(await get('posts.html')) : [];
+  const rest = order.slice(9), first = await read(order.slice(0, 9));
+  loading = rest.length > 0;
+  add([...old, ...first]);
+  refresh();
+  if (loading) {
+    const more = await read(rest);
+    loading = false;
+    add(more);
+    refresh();
+  }
+  try { localStorage.setItem('cats', JSON.stringify(cats)); } catch (_) {}
+})();
 function startWater() {
   const raf = requestAnimationFrame.bind(window);
   // 폭포: 물줄기가 블로그 이름과 마우스를 바위처럼 비켜 흐릅니다

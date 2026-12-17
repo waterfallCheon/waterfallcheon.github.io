@@ -1,0 +1,3 @@
+---
+---
+{"built":"{{ site.time | date: "%s" }}","files":[{% for f in site.static_files %}{% if f.extname == ".txt" or f.path == "/posts.html" %}{{ f.path | jsonify }},{% endif %}{% endfor %}null]}
