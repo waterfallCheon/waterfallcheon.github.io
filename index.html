@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>waterfallCheon</title>
+<meta name="description" content="waterfallCheon의 블로그">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR&text=%E5%8D%83%E5%BF%97%E6%B2%87&display=swap" rel="stylesheet">
+<style>
+:root {
+  --mist: #ffffff;
+  --ink: #142b33;
+  --soft: #4b646d;
+  --pool: #0b3d4a;
+  --line: #c3d3d9;
+  --water: #0f7490;
+  --display: "Hahmlet", "Batang", serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--mist); color: var(--ink);
+  font: 400 17px/1.8 var(--body);
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+a { color: var(--water); text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--water); outline-offset: 4px; }
+
+.page { display: grid; grid-template-columns: 34vw minmax(0, 1fr); }
+
+
+.fall { position: sticky; top: 0; height: 100vh; height: 100svh; background: var(--pool); color: #fff; overflow: hidden; }
+.fall canvas { will-change: transform; position: absolute; inset: 0; width: 100%; height: 100%; }
+.rock {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  width: max-content; max-width: 78%; text-align: center;
+}
+.rock a { color: inherit; text-decoration: none; }
+.rock a:focus-visible { outline-color: #fff; }
+.rock h1 { margin: 0; font: 600 clamp(1.5rem, 2.6vw, 2.6rem)/1.25 var(--display); letter-spacing: -.02em; }
+.rock p { margin: .5rem 0 0; font: 400 1.35rem/1.5 "Noto Serif KR", "Batang", "AppleMyungjo", serif; letter-spacing: .2em; text-indent: .2em; }
+
+main { padding: 9vh clamp(1.5rem, 5vw, 5rem) 5rem; min-height: 100vh; }
+.column { max-width: 66rem; }
+.sec { margin: 0 0 1.5rem; font: 600 1.6rem/1.4 var(--display); letter-spacing: -.02em; }
+.cats { list-style: none; margin: 0 0 4.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
+.cats a { display: block; min-height: 48px; padding: .7rem 0; border-bottom: 1px solid #9db4bc; color: inherit; text-decoration: none; font: 600 1.2rem/1.5 var(--display); }
+.cats a:hover { color: var(--water); border-color: var(--water); }
+
+.back { display: inline-flex; align-items: center; gap: .4rem; min-height: 48px; padding: 0 1.1rem 0 .7rem; margin-left: -.7rem; touch-action: manipulation; color: var(--ink); text-decoration: none; font-weight: 600; }
+.back:hover { color: var(--water); }
+.back svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cat-head { margin: 0 0 2.5rem; }
+.cat-head h2 { margin: .75rem 0 0; font: 600 2.4rem/1.3 var(--display); letter-spacing: -.025em; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr)); gap: 2.5rem 1.5rem; }
+.grid a { display: block; color: inherit; text-decoration: none; }
+.thumb { aspect-ratio: 1; overflow: hidden; background: var(--pool); }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.grid a:hover .thumb > * { transform: scale(1.04); }
+.grid h2 { margin: .9rem 0 .2rem; font: 600 1.2rem/1.45 var(--display); letter-spacing: -.02em; }
+.grid a:hover h2 { color: var(--water); }
+.grid p { margin: 0 0 .4rem; color: var(--soft); font-size: .98rem; line-height: 1.65; }
+.grid p, .near p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; flex-wrap: wrap; gap: 0 .75rem; color: var(--soft); font-size: .92rem; }
+.meta b { font-weight: 600; color: var(--ink); }
+time { color: var(--soft); font-size: .92rem; }
+.more { margin: 3rem 0 0; }
+.notice { margin: 0 0 2rem; padding: .9rem 1.1rem; background: #e3eff3; }
+
+.bar { background: var(--mist); padding: .35rem clamp(1.5rem, 4vw, 3rem); }
+.text { max-width: 43rem; margin: 0 auto; padding: 0 1.5rem; }
+.post-head { margin: 3.5rem 0 3rem; }
+.post-head h2 { margin: 0 0 .5rem; font: 600 clamp(1.8rem, 3.4vw, 2.8rem)/1.35 var(--display); letter-spacing: -.025em; }
+.text { padding-bottom: 4rem; }
+.post-body > * { margin: 0 0 1.5rem; }
+.post-body h3 { margin: 3rem 0 .75rem; font: 600 1.4rem/1.5 var(--display); }
+.post-body h3.big { font-size: 1.8rem; }
+.post-body h4, .post-body h5 { margin: 2.25rem 0 .5rem; font: 600 1.15rem/1.5 var(--display); }
+.post-body h5 { font-size: 1rem; }
+.post-body ul, .post-body ol { padding-left: 1.4rem; }
+.post-body li > ul, .post-body li > ol { margin: 0; }
+.post-body .todo { list-style: none; margin-left: -1.4rem; }
+.post-body blockquote { padding: .1rem 0 .1rem 1.25rem; border-left: 3px solid var(--water); font-family: var(--display); }
+.post-body blockquote > * { margin: 0 0 .75rem; }
+.post-body blockquote > :last-child { margin-bottom: 0; }
+.post-body img { display: block; max-width: 100%; height: auto; margin: 2rem 0; }
+.post-body video, .post-body iframe.video { display: block; width: 100%; border: 0; margin: 2rem 0; background: #000; }
+.post-body video { max-height: 80vh; }
+.post-body iframe.video { aspect-ratio: 16 / 9; }
+.post-body iframe.tall { aspect-ratio: 9 / 16; max-width: 22rem; }
+.post-body audio { display: block; width: 100%; }
+.post-body .math.big { display: block; overflow-x: auto; overflow-y: hidden; padding: .25rem 0; text-align: center; }
+.post-body hr { border: 0; border-top: 1px solid var(--line); margin: 3rem 0; }
+.post-body code { background: #e9f1f4; padding: .1em .4em; font-size: .92em; }
+.post-body pre { background: #e9f1f4; padding: 1rem 1.2rem; overflow-x: auto; line-height: 1.6; }
+.post-body pre code { background: none; padding: 0; }
+.post-body .wide { overflow-x: auto; }
+.post-body table { border-collapse: collapse; }
+.post-body th, .post-body td { border-bottom: 1px solid var(--line); padding: .5rem 1.5rem .5rem 0; text-align: left; }
+blog-near { background: var(--mist); }
+.near { max-width: 68rem; margin: 0 auto; padding: 4rem 1.5rem 6rem; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.near h3 { margin: 0 0 1.25rem; font: 600 1.3rem/1.4 var(--display); }
+.near a { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1.25rem; align-items: start; color: inherit; text-decoration: none; }
+.near a + a { margin-top: 1.5rem; }
+.near h4 { margin: 0 0 .25rem; font: 600 1.15rem/1.45 var(--display); }
+.near a:hover h4 { color: var(--water); }
+.near a:hover .thumb > * { transform: scale(1.04); }
+.near p { margin: 0 0 .35rem; color: var(--soft); font-size: .98rem; line-height: 1.65; }
+
+.near.fit { max-width: 43rem; gap: 2rem; }  /* 일반 글은 본문(.text)과 같은 폭 */
+.near.fit a { grid-template-columns: 6rem minmax(0, 1fr); gap: 1rem; }
+.near.fit h4 { font-size: 1.05rem; }
+.near.fit section:only-child { grid-column: 1 / -1; }
+
+@media (max-width: 760px) {
+  .page { display: block; }
+  .fall { position: relative; height: 46vh; height: 46svh; }
+  .cats { gap: .5rem 1.5rem; margin-bottom: 3.5rem; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 1.75rem 1rem; }
+  .grid h2 { font-size: 1.05rem; }
+
+  .post-head { margin: 2.25rem 0 2.25rem; }
+  .near, .near.fit { grid-template-columns: minmax(0, 1fr); padding-top: 3rem; gap: 2.5rem; }
+  .near a { grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem; }
+  .rock { top: 48%; }
+  .rock h1 { font-size: 1.9rem; }
+  main { padding: 2.5rem 1.5rem 4rem; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { 
+  .thumb > * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="page" id="page">
+  <header class="fall" id="fall">
+    <canvas id="water" aria-hidden="true"></canvas>
+    <div class="rock" id="rock">
+      <!-- ★ 블로그 이름과 소개 문구는 여기서 바꾸세요 ★ -->
+      <h1><a href="#home">waterfallCheon</a></h1>
+      <p>千志沇</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="column" id="view" tabindex="-1" style="outline:none"></div>
+
+
+    <!-- 글은 posts.html 파일에 있어요 -->
+  </main>
+</div>
+
+<script>
+(async () => {
+  const page = document.getElementById('page');
+  const view = document.getElementById('view');
+  const siteTitle = document.title;
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  startWater();
+  const style = document.querySelector('style');
+  const base = document.createElement('style');  // 자유 글에서는 블로그 디자인을 끄고 이것만 남깁니다
+  base.textContent = ':where(body) { margin: 0; font: 17px/1.8 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; } :where(img, video, iframe) { max-width: 100%; }';
+
+  let source = '', missing = true;
+  if (location.protocol.startsWith('http')) {
+    try {
+      const r = await fetch('posts.html', { cache: 'no-cache' });
+      if (r.ok) { source = await r.text(); missing = false; }
+    } catch (_) {}
+  }
+
+  // 마크다운을 화면용으로 바꿉니다
+  const YT = /(?:youtube\.com\/(?:watch\?(?:[^\s)]*[;&])?v=|(shorts)\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/;
+  const media = (alt, u) => {
+    const name = alt.replace(/"/g, '&quot;'), yt = u.match(YT);
+    if (yt) return `<iframe class="video${yt[1] ? ' tall' : ''}" src="https://www.youtube-nocookie.com/embed/${yt[2]}" title="${name || '유튜브 동영상'}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    if (/\.(mp4|webm|mov|m4v)([?#].*)?$/i.test(u)) return `<video controls playsinline preload="metadata" src="${u}"${name ? ` aria-label="${name}"` : ''}></video>`;
+    if (/\.(mp3|m4a|wav|ogg)([?#].*)?$/i.test(u)) return `<audio controls preload="metadata" src="${u}"></audio>`;
+    return `<img alt="${name}" src="${u}">`;
+  };
+  // 수식: $한 줄 안에$ 또는 $$따로 크게$$
+  const MATH = /(^|[^\\$])\$(?![\s$])((?:\\.|[^$\\\n])*?(?:\\.|[^\s$\\]))\$(?![\d$])/g;
+  const inline = s => {
+    const kept = [], keep = h => '\u0001' + (kept.push(h) - 1) + '\u0002';
+    return s
+      .replace(/`([^`]+)`/g, (_, c) => keep('<code>' + c + '</code>'))
+      .replace(/\$\$(.+?)\$\$/g, (_, t) => keep(`<span class="math big">${t}</span>`))
+      .replace(MATH, (_, b, t) => b + keep(`<span class="math">${t}</span>`))
+      .replace(/\\\$/g, () => keep('$'))
+      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, a, u) => keep(media(a, u)))
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => keep(`<a href="${u}">`) + t + keep('</a>'))
+      .replace(/<[^>]+>/g, keep)
+      .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\s](?:[^*]*[^*\s])?)\*/g, '<em>$1</em>')
+      .replace(/~~(.+?)~~/g, '<del>$1</del>')
+      .replace(/\u0001(\d+)\u0002/g, (_, n) => kept[n]);
+  };
+  const ITEM = /^(\s*)(?:[-*+]|(\d+)[.)])\s+(.*)$/;
+  const list = rows => {
+    const base = rows[0].in, kind = rows[0].num ? 'ol' : 'ul';
+    let html = '', i = 0;
+    while (i < rows.length) {
+      const sub = [], row = rows[i++];
+      while (i < rows.length && rows[i].in >= base + 2) sub.push(rows[i++]);
+      const box = row.text.match(/^\[([ xX])\]\s+(.*)$/);
+      html += (box ? `<li class="todo"><input type="checkbox" disabled${box[1] === ' ' ? '' : ' checked'}> ${inline(box[2])}` : '<li>' + inline(row.text)) + (sub.length ? list(sub) : '') + '</li>';
+    }
+    return `<${kind}${kind === 'ol' && rows[0].num !== '1' ? ` start="${rows[0].num}"` : ''}>${html}</${kind}>`;
+  };
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+  const render = raw => {
+    const L = raw.replace(/\t/g, '    ').split('\n');
+    const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/, HEAD = /^\s*(#{1,4})\s+(.+?)\s*#*\s*$/, QUOTE = /^\s*(?:&gt;|>)\s?(.*)$/;
+    const RAW = /^\s*<\/?(p|div|h\d|ul|ol|li|figure|iframe|table|pre|blockquote|video|audio|section|details|style|script|!--)/i;
+    const ROW = /^\s*\|?[\s:|-]*-[\s:|-]*$/;
+    let html = '', para = [], i = 0;
+    const flush = () => { if (para.length) html += '<p>' + para.map(l => inline(l.trim())).join('<br>') + '</p>\n'; para = []; };
+    while (i < L.length) {
+      const l = L[i]; let m;
+      if (/^\s*```/.test(l)) {
+        flush(); const code = []; i++;
+        while (i < L.length && !/^\s*```/.test(L[i])) code.push(L[i++]);
+        i++; html += '<pre><code>' + code.join('\n') + '</code></pre>\n';
+      } else if (/^\s*\$\$/.test(l)) {
+        flush(); let t = l.trim().slice(2); i++;
+        while (!/\$\$\s*$/.test(t) && i < L.length) t += '\n' + L[i++];
+        html += `<div class="math big">${t.replace(/\$\$\s*$/, '').trim()}</div>\n`;
+      } else if (/^\s*https?:\/\/\S+\s*$/.test(l) && YT.test(l)) { flush(); html += media('', l.trim()) + '\n'; i++; }
+      else if (!l.trim()) { flush(); i++; }
+      else if (RAW.test(l)) { flush(); while (i < L.length && L[i].trim()) html += L[i++] + '\n'; }
+      else if (RULE.test(l)) { flush(); html += '<hr>\n'; i++; }
+      else if ((m = l.match(HEAD))) { flush(); const n = Math.max(3, m[1].length + 1); html += `<h${n}${m[1].length === 1 ? ' class="big"' : ''}>${inline(m[2])}</h${n}>\n`; i++; }
+      else if (QUOTE.test(l)) {
+        flush(); const q = [];
+        while (i < L.length && (m = L[i].match(QUOTE))) { q.push(m[1]); i++; }
+        html += '<blockquote>' + render(q.join('\n')) + '</blockquote>\n';
+      } else if (l.includes('|') && L[i + 1]?.includes('|') && ROW.test(L[i + 1])) {
+        flush(); html += '<div class="wide"><table><thead><tr>' + cells(l).map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>'; i += 2;
+        while (i < L.length && L[i].includes('|')) html += '<tr>' + cells(L[i++]).map(c => `<td>${c}</td>`).join('') + '</tr>';
+        html += '</tbody></table></div>\n';
+      } else if (ITEM.test(l)) {
+        flush(); const rows = [], kind = !!l.match(ITEM)[2], base = l.match(ITEM)[1].length;
+        while (i < L.length && (m = L[i].match(ITEM)) && !RULE.test(L[i]) && (m[1].length >= base + 2 || !!m[2] === kind)) { rows.push({ in: Math.max(base, m[1].length), num: m[2], text: m[3] }); i++; }
+        html += list(rows) + '\n';
+      } else { para.push(l); i++; }
+    }
+    flush();
+    return html;
+  };
+  // 코드 안의 < > 기호가 태그로 읽히지 않게 합니다 (data-free 글은 그대로 둡니다)
+  const guard = text => text.replace(/(<article\b[^>]*>)([\s\S]*?)(<\/article>)/g, (all, open, body, end) => /\sdata-free\b/.test(open) ? all
+    : open + body.replace(/^[ \t]*```[\s\S]*?^[ \t]*```|`[^`\n]+`|\$\$[\s\S]+?\$\$|\$(?![\s$])[^$\n]*[^\s$]\$(?!\d)/gm, c => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')) + end);
+  const parse = text => {
+    const used = {};
+    return [...new DOMParser().parseFromString(guard(text), 'text/html').querySelectorAll('article')].filter(a => !a.parentElement.closest('article')).map(a => {
+      const title = a.dataset.title || '제목 없는 글';
+      const date = a.dataset.date || '';
+      let id = (date + '-' + title).trim().replace(/[\s%#?&"'<>]+/g, '-');
+      used[id] = (used[id] || 0) + 1;
+      if (used[id] > 1) id += '-' + used[id];
+      const free = a.hasAttribute('data-free');
+      const html = free ? a.innerHTML : render(a.innerHTML), box = document.createElement('template');
+      box.innerHTML = html;
+      const first = [...box.content.querySelectorAll('p')].find(p => p.textContent.trim());
+      return { id, title, date, free, excerpt: a.dataset.desc ? a.dataset.desc : first ? first.textContent : '', tag: (a.dataset.tag || '').trim(), thumb: (a.dataset.thumb || '').trim(), html };
+    }).sort((a, b) => b.date.localeCompare(a.date));
+  };
+  const posts = parse(source);
+  // 카테고리는 먼저 만든 순서대로 보여서, 새로 생겨도 자리와 색이 바뀌지 않습니다
+  const cats = [...new Set([...posts].reverse().map(p => p.tag).filter(Boolean))];
+
+  // 썸네일이 없는 글에 폭포 그림을 그립니다
+  const tones = ['#0b3d4a', '#8a2452', '#3d5527', '#2d3f7a', '#6b3f22', '#4d2f66'];
+  const made = {};
+  function drawn(seed, cat, w = 200, hgt = 200) {
+    const key = [seed, cat, w, hgt].join('|');
+    if (made[key]) return made[key];
+    let h = 7;
+    for (const c of seed) h = (h * 31 + c.codePointAt(0)) >>> 0;
+    const rnd = () => ((h = (h * 1664525 + 1013904223) >>> 0) / 4294967296);
+    rnd();
+    const ox = w * (.3 + rnd() * .4), oy = hgt * (.35 + rnd() * .3);
+    const r = hgt * (.13 + rnd() * .13), tall = r * 1.5, n = Math.round(w / 4.5);
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const x0 = (i + rnd()) * w / n, sw = .5 + rnd() * rnd() * 3, o = .25 + rnd() * .6;
+      let d = '';
+      for (let y = -4; y <= hgt + 4; y += 8) {
+        const k = Math.exp(-Math.pow((y - oy) / tall, 4)), dx = x0 - ox;
+        d += (d ? 'L' : 'M') + (ox + (dx < 0 ? -1 : 1) * Math.sqrt(dx * dx + r * r * k)).toFixed(1) + ' ' + y;
+      }
+      out += `<path d="${d}" stroke-width="${sw.toFixed(1)}" opacity="${o.toFixed(2)}" stroke-dasharray="${40 + rnd() * 130 | 0} ${8 + rnd() * 40 | 0}" stroke-dashoffset="${rnd() * 200 | 0}"/>`;
+    }
+    const tone = tones[Math.max(0, cats.indexOf(cat)) % tones.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}"><rect width="${w}" height="${hgt}" fill="${tone}"/><g fill="none" stroke="#fff" stroke-linecap="round">${out}</g></svg>`;
+    // 선 수백 개를 화면에 두지 않고 이미지 한 장으로 만들어 가볍게 합니다
+    return made[key] = `<img src="data:image/svg+xml,${encodeURIComponent(svg)}" alt="" decoding="async">`;
+  }
+  const picture = (p, cls, w, h) => `<div class="${cls}" data-id="${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="">` : drawn(p.title, p.tag, w, h)}</div>`;
+  const thumb = p => picture(p, 'thumb', 200, 200);
+  // 사진 파일이 아직 없으면 그림으로 대신합니다
+  const onBroken = e => {
+    const box = e.target.closest?.('.thumb');
+    const p = box && posts.find(p => p.id === box.dataset.id);
+    if (p) box.innerHTML = drawn(p.title, p.tag);
+  };
+  view.addEventListener('error', onBroken, true);
+
+  const day = d => {
+    const m = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    return m ? `<time datetime="${esc(d)}">${m[1]}년 ${+m[2]}월 ${+m[3]}일</time>` : `<time>${esc(d)}</time>`;
+  };
+  const meta = p => `<div class="meta">${p.tag ? `<b>${esc(p.tag)}</b>` : ''}${day(p.date)}</div>`;
+  const link = p => '#' + encodeURIComponent(p.id);
+  const catLink = c => '#c/' + encodeURIComponent(c);
+  const LATEST = 6;  // 메인 화면에 보여줄 최신 글 개수
+  const scrolls = {};
+  let from = null, depth = 0;  // from: 글을 열기 직전에 보던 목록
+
+  const back = href => `<a class="back" href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>뒤로가기</a>`;
+  const grid = list => '<ul class="grid">' + list.map(p =>
+    `<li><a href="${link(p)}">${thumb(p)}<h2>${esc(p.title)}</h2><p>${esc(p.excerpt)}</p>${meta(p)}</a></li>`).join('') + '</ul>';
+
+  function showHome() {
+    document.title = siteTitle;
+    view.innerHTML =
+      (missing && location.protocol.startsWith('http') ? '<p class="notice">posts.html을 찾지 못했어요. 저장소에 posts.html도 올려 주세요.</p>' : '') +
+      (cats.length ? '<h2 class="sec">카테고리</h2><ul class="cats">' + cats.map(c =>
+        `<li><a href="${catLink(c)}">${esc(c)}</a></li>`).join('') + '</ul>' : '') +
+      '<h2 class="sec">최신 글</h2>' +
+      (posts.length ? grid(posts.slice(0, LATEST)) : '<p>아직 글이 없어요.</p>') +
+      (posts.length > LATEST ? '<p class="more"><a href="#all">전체 글 보기</a></p>' : '');
+  }
+
+  function showGroup(name, list) {
+    document.title = name + ' | ' + siteTitle;
+    view.innerHTML = `<header class="cat-head">${back('#home')}<h2>${esc(name)}</h2></header>` + grid(list);
+  }
+
+  function showPost(p) {
+    // 카테고리에서 들어왔으면 그 카테고리 안에서, 아니면 전체에서 이전 글과 다음 글을 찾습니다
+    if (from === null) from = p.tag ? catLink(p.tag) : '#home';
+    const list = from === catLink(p.tag) ? posts.filter(x => x.tag === p.tag) : posts;
+    const i = list.indexOf(p);
+    const side = (name, items) => items.length ? `<section><h3>${name}</h3>` + items.map(x =>
+      `<a href="${link(x)}">${thumb(x)}<div><h4>${esc(x.title)}</h4><p>${esc(x.excerpt)}</p>${meta(x)}</div></a>`).join('') + '</section>' : '';
+    const near = side('이전 글', list.slice(i + 1, i + 3)) + side('다음 글', list.slice(Math.max(0, i - 2), i).reverse());
+    document.title = p.title + ' | ' + siteTitle;
+    page.remove();
+    screen = document.createElement('blog-post');
+    screen.style.setProperty('display', 'block', 'important');
+    const body = document.createElement('div');
+    if (p.free) {
+      style.disabled = true;
+      document.head.prepend(base);
+      body.innerHTML = p.html;
+    } else {
+      body.className = 'text';
+      body.innerHTML = `<article><header class="post-head"><h2>${esc(p.title)}</h2>${meta(p)}</header><div class="post-body">${p.html}</div></article>`;
+    }
+    screen.append(chrome('blog-bar', `<div class="bar">${back(from)}</div>`, 'position: sticky !important; top: 0 !important;'), body);
+    if (near) screen.append(chrome('blog-near', `<nav class="near${p.free ? '' : ' fit'}" aria-label="이전 글과 다음 글">${near}</nav>`, 'position: relative !important;'));
+    document.body.append(screen);
+    if (p.free) runScripts(body);
+    else showMath(body);
+  }
+
+  // 수식이 있는 글을 열 때만 KaTeX를 불러옵니다
+  let katexReady = null;
+  function showMath(box) {
+    const all = box.querySelectorAll('.math');
+    if (!all.length) return;
+    katexReady ??= new Promise((ok, fail) => {
+      const at = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.';
+      const css = document.createElement('link'), js = document.createElement('script');
+      css.rel = 'stylesheet'; css.href = at + 'css'; css.integrity = 'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG';
+      js.src = at + 'js'; js.integrity = 'sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE';
+      css.crossOrigin = js.crossOrigin = 'anonymous';
+      js.onload = ok; js.onerror = fail;
+      document.head.append(css, js);
+    });
+    katexReady.then(() => {
+      for (const el of all) katex.render(el.textContent, el, { displayMode: el.classList.contains('big'), throwOnError: false, strict: false });
+    }).catch(() => { katexReady = null; });
+  }
+
+  // 뒤로가기와 이전·다음 글은 글 안의 디자인이 닿지 않는 곳에 따로 그립니다
+  let screen = null, undo = [];
+  function chrome(name, html, css) {
+    const el = document.createElement(name), root = el.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>${style.textContent.replace(':root', ':host')}
+      :host { all: initial !important; display: block !important; z-index: 2147483000 !important; background: var(--mist) !important; color: var(--ink) !important; font: 400 17px/1.8 var(--body) !important; word-break: keep-all !important; ${css} }</style>${html}`;
+    root.addEventListener('error', onBroken, true);
+    return el;
+  }
+
+  // 자유 글의 스크립트를 실행하고, 글을 나갈 때 멈출 수 있게 기억해 둡니다
+  async function runScripts(box) {
+    const scripts = [...box.querySelectorAll('script')];
+    if (!scripts.length) return;
+    let live = true;
+    undo.push(() => { live = false; window.onload = null; });
+    for (const name of ['requestAnimationFrame', 'setTimeout', 'setInterval']) {
+      const real = window[name];
+      window[name] = (f, ...rest) => real.call(window, typeof f === 'function' ? (...a) => { if (live) f(...a); } : f, ...rest);
+      undo.push(() => { window[name] = real; });
+    }
+    for (const target of [window, document]) {
+      const add = target.addEventListener;
+      target.addEventListener = function (...a) { add.apply(target, a); undo.push(() => target.removeEventListener(...a)); };
+      undo.push(() => { delete target.addEventListener; });
+    }
+    for (const old of scripts) {
+      if (!live) return;
+      const s = document.createElement('script');
+      for (const a of old.attributes) s.setAttribute(a.name, a.value);
+      const plain = !s.type || s.type === 'text/javascript';
+      // 같은 글을 다시 열어도 변수 이름이 겹치지 않게 묶어 줍니다
+      s.textContent = plain && !s.src ? '{\n' + old.textContent + '\n}' : old.textContent;
+      const done = s.src ? new Promise(r => { s.onload = s.onerror = r; }) : null;
+      s.async = false;
+      old.replaceWith(s);
+      await done;
+    }
+    if (!live) return;
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    window.dispatchEvent(new Event('load'));
+  }
+
+  function closePost() {
+    if (!screen) return;
+    for (const f of undo.reverse()) f();
+    undo = [];
+    screen.remove(); screen = null;
+    base.remove(); style.disabled = false;
+    for (const el of [document.documentElement, document.body]) { el.removeAttribute('style'); el.removeAttribute('class'); }
+    document.body.prepend(page);
+  }
+
+  let here = location.hash;  // 지금 보는 화면
+  function route(e) {
+    let id = here.slice(1);
+    try { id = decodeURIComponent(id); } catch (_) {}
+    const post = posts.find(p => p.id === id);
+    const cat = id.startsWith('c/') && cats.includes(id.slice(2)) ? id.slice(2) : '';
+    const now = post ? 2 : cat || id === 'all' ? 1 : 0;
+    closePost();
+    if (post) showPost(post);
+    else {
+      from = cat ? catLink(cat) : id === 'all' ? '#all' : '#home';
+      if (cat) showGroup(cat, posts.filter(p => p.tag === cat));
+      else if (id === 'all') showGroup('전체 글', posts);
+      else showHome();
+    }
+    scrollTo(0, now < depth ? scrolls[from] || 0 : 0);
+    depth = now;
+    const top = screen || view;
+    top.tabIndex = -1; top.style.outline = 'none';
+    if (e) top.focus({ preventScroll: true });
+  }
+  // 링크 이동이 막힌 화면(미리보기 등)에서도 눌리도록 화면을 직접 바꿉니다
+  addEventListener('click', e => {
+    const a = e.composedPath()[0].closest?.('a[href^="#"]');
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    let id = a.getAttribute('href').slice(1);
+    try { id = decodeURIComponent(id); } catch (_) {}
+    if (screen && a.getRootNode() === document && !/^(home|all|c\/.+)$/.test(id) && !posts.some(p => p.id === id)) {
+      if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });  // 글 안에서 이동하는 링크
+      return;
+    }
+    if (depth < 2) scrolls[from] = scrollY;
+    const to = a.getAttribute('href');
+    if (to !== here) { try { history.pushState(null, '', to); } catch (_) {} }
+    here = to;
+    route(e);
+  }, true);
+  const moved = e => { if (location.hash !== here) { here = location.hash; route(e); } };
+  addEventListener('popstate', moved);
+  addEventListener('hashchange', moved);
+  try { history.scrollRestoration = 'manual'; } catch (_) {}
+  route();
+})();
+
+function startWater() {
+  const raf = requestAnimationFrame.bind(window);
+  // 폭포: 물줄기가 블로그 이름과 마우스를 바위처럼 비켜 흐릅니다
+  const fall = document.getElementById('fall');
+  const rock = document.getElementById('rock');
+  const cv = document.getElementById('water');
+  const cx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 0, H = 0, strands = [], mouse = { x: 0, y: 0, tx: 0, ty: 0, r: 0, to: 0 };
+
+  let name = { x: 0, y: 0, r: 0, h: 1 }, gap = [], foam = null;
+  let level = 0;  // 느린 기기에서는 선명도와 물줄기 수를 알아서 낮춥니다
+  const STEP = 9;
+  function size() {
+    const d = Math.min(devicePixelRatio || 1, [1.5, 1, 1, .75][level]);
+    W = fall.clientWidth; H = fall.clientHeight;
+    cv.width = W * d; cv.height = H * d;
+    cx.setTransform(d, 0, 0, d, 0, 0); cx.lineJoin = 'round';
+    const n = Math.min([190, 190, 120, 80][level], Math.round(W / 3));
+    if (strands.length !== n) strands = Array.from({ length: n }, (_, i) => {
+      const r = k => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+      return { push: 0, u: (i + r(1)) / n, w: .6 + r(2) * r(2) * 3, a: .16 + r(3) * .6, v: 130 + r(4) * 260,
+               len: 90 + r(5) * 320, gap: 20 + r(6) * 190, c: r(7) > .55 ? '#ffffff' : r(7) > .25 ? '#a9dbe3' : '#4fa3b3' };
+    });
+    const rw = rock.offsetWidth, rh = rock.offsetHeight;
+    name = { x: rock.offsetLeft, y: rock.offsetTop, r: rw / 2 + 14, h: rh / 2 + 46 };
+    // 이름을 비켜 가는 정도는 높이마다 같으므로 미리 계산해 둡니다
+    gap = Array.from({ length: Math.ceil((H + 40) / STEP) + 2 }, (_, i) => Math.exp(-Math.pow((i * STEP - 20 - name.y) / name.h, 4)));
+    foam = cx.createLinearGradient(0, H * .8, 0, H);
+    foam.addColorStop(0, 'rgba(255,255,255,0)'); foam.addColorStop(1, 'rgba(255,255,255,.95)');
+    draw(still.matches ? 4000 : last);
+  }
+  const around = (x, y, o) => {
+    const k = Math.exp(-Math.pow((y - o.y) / o.h, 4)), dx = x - o.x;
+    return o.x + (dx < 0 ? -1 : 1) * Math.sqrt(dx * dx + o.r * o.r * k);
+  };
+  let last = 0;
+  function draw(t) {
+    const ease = 1 - Math.exp(-Math.min(.05, Math.max(0, (t - last) / 1000)) * 9);
+    last = t;
+    cx.clearRect(0, 0, W, H);
+    mouse.r += (mouse.to - mouse.r) * ease;
+    mouse.x += (mouse.tx - mouse.x) * ease * 1.6;
+    mouse.y += (mouse.ty - mouse.y) * ease * 1.6;
+    cx.lineCap = 'round';
+    const rr = name.r * name.r, hand = gap.map((_, i) => { const m = (i * STEP - 20 - mouse.y) / 80; return Math.exp(-m * m); });
+    for (const s of strands) {
+      const x0 = s.u * W, side = x0 < name.x ? -1 : 1;
+      // 물줄기마다 밀리는 방향을 하나로 정하고, 밀리는 양은 천천히 따라가게 합니다
+      const d = around(x0, mouse.y, name) - mouse.x;
+      const want = (d < 0 ? -1 : 1) * (Math.sqrt(d * d + mouse.r * mouse.r) - Math.abs(d));
+      s.push += (want - s.push) * ease;
+      const dx = x0 - name.x, xs = s.xs || (s.xs = []);
+      for (let i = 0; i < gap.length; i++) {
+        const x = side * Math.sqrt(dx * dx + rr * gap[i]) + s.push * hand[i];
+        xs[i] = name.x + side * Math.max(side * x, name.r * Math.sqrt(gap[i]));
+      }
+      const at = y => { const f = (y + 20) / STEP, i = f | 0; return xs[i] + (xs[i + 1] - xs[i]) * (f - i); };
+      const step = s.len + s.gap;
+      cx.beginPath();
+      for (let top = (t / 1000 * s.v + s.u * 9973) % step - step; top < H; top += step) {
+        const from = Math.max(top, -10), to = Math.min(top + s.len, H + 10);
+        if (to <= from) continue;
+        cx.moveTo(at(from), from);
+        for (let i = Math.floor((from + 20) / STEP) + 1; i * STEP - 20 < to; i++) cx.lineTo(xs[i], i * STEP - 20);
+        cx.lineTo(at(to), to);
+      }
+      cx.strokeStyle = s.c; cx.globalAlpha = s.a; cx.lineWidth = s.w;
+      cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    cx.fillStyle = foam; cx.fillRect(0, H * .8, W, H * .2);
+  }
+  let before = 0, slow = 0, seen = 0;
+  function loop(t) {
+    if (still.matches) return;
+    const took = t - before; before = t;
+    if (fall.isConnected && fall.getBoundingClientRect().bottom > 0) {
+      draw(t);
+      if (t > 1500 && took < 250) { seen++; if (took > 24) slow++; }
+      if (seen >= 45) {
+        if (slow > 20 && level < 3) { level++; size(); }
+        seen = slow = 0;
+      }
+    }
+    raf(loop);
+  }
+  fall.addEventListener('pointermove', e => {
+    const b = fall.getBoundingClientRect();
+    mouse.tx = e.clientX - b.left; mouse.ty = e.clientY - b.top; mouse.to = 46;
+    if (mouse.r < 1) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
+  });
+  for (const n of ['pointerleave', 'pointercancel']) fall.addEventListener(n, () => { mouse.to = 0; });
+  new ResizeObserver(size).observe(fall);
+  document.fonts?.ready.then(() => { if (still.matches) draw(4000); });
+  still.addEventListener('change', () => { if (still.matches) draw(4000); else raf(loop); });
+  size();
+  raf(loop);
+}
+</script>
+</body>
+</html>
